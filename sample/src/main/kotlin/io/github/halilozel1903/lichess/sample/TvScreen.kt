@@ -1,5 +1,6 @@
 package io.github.halilozel1903.lichess.sample
 
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,8 +58,9 @@ fun TvScreen(lichess: LichessClient, wide: Boolean, onShown: () -> Unit) {
         while (true) {
             try {
                 value = lichess.tvChannels()
-            } catch (_: LichessException) {
+            } catch (e: LichessException) {
                 // The list keeps what it had.
+                Log.w("BoardRoom", "The channels did not load", e)
             }
             delay(30_000)
         }
