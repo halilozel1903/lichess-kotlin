@@ -37,7 +37,7 @@ set_night_mode() {
 
 # Scenes log "SCENE_READY <scene>" under this tag once they are laid out and settled,
 # or "SCENE_FAILED <scene>: <reason>" when something went wrong.
-SCENE_TAG="${SCENE_TAG:-BlackjackScene}"
+SCENE_TAG="${SCENE_TAG:-SampleScene}"
 
 # The emulator runner unlocks the screen with a key press, which leaves the device out of touch mode, so
 # Compose would draw keyboard focus highlights. A tap on the empty home screen puts it back in touch mode.
