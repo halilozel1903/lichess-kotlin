@@ -3,6 +3,9 @@ package io.github.halilozel1903.lichess
 import io.github.halilozel1903.lichess.model.PerfType
 import io.github.halilozel1903.lichess.model.TvChannel
 import io.github.halilozel1903.lichess.model.TvEvent
+import io.ktor.client.engine.okhttp.OkHttp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -41,6 +44,18 @@ class LiveApiTest {
         assertNotNull(lichess.watchTv().first { it.lastMove != null }.lastMove)
     }
 
+    /** Engines read streams in their own ways. This one is common on Android. */
+    @Test
+    fun movesOnTvWithOkHttp() = live {
+        val lichess = LichessClient {
+            userAgent = "lichess-kotlin tests"
+            engine = OkHttp.create()
+        }
+        val watching = async { lichess.watchTv().first { it.lastMove != null } }
+        assertTrue(lichess.tvChannels().isNotEmpty())
+        assertNotNull(watching.await().lastMove)
+    }
+
     @Test
     fun playersAndTheirGames() = live {
         val best = lichess.leaderboard(PerfType.Blitz, 5)
@@ -53,5 +68,5 @@ class LiveApiTest {
         assertEquals(1, lichess.status(listOf(player.username)).size)
     }
 
-    private fun live(block: suspend () -> Unit) = runBlocking { withTimeout(60.seconds) { block() } }
+    private fun live(block: suspend CoroutineScope.() -> Unit) = runBlocking { withTimeout(60.seconds) { block() } }
 }

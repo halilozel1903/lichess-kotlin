@@ -78,7 +78,8 @@ wait_for_scene() {
     sleep 1
   done
   echo "The $scene scene did not finish loading within ${timeout}s." >&2
-  adb logcat -d -t 200 >&2 || true
+  adb logcat -d -t 300 "$SCENE_TAG:*" "BoardRoom:*" "AndroidRuntime:E" "*:S" >&2 || true
+  show_screen problem >&2
   exit 1
 }
 
@@ -110,10 +111,11 @@ expect_on_screen() {
   fi
   local xml=""
   for _ in 1 2 3; do
-    if adb shell uiautomator dump /sdcard/window.xml > /dev/null 2>&1; then
-      xml="$(adb exec-out cat /sdcard/window.xml)"
-      break
-    fi
+    # A screen that never stops moving can't be dumped, and the command then leaves the file of an earlier screen.
+    adb shell rm -f /sdcard/window.xml
+    adb shell uiautomator dump /sdcard/window.xml > /dev/null 2>&1 || true
+    xml="$(adb shell "cat /sdcard/window.xml 2> /dev/null" || true)"
+    [ -z "$xml" ] || break
     sleep 2
   done
   if [ -z "$xml" ]; then
@@ -151,6 +153,31 @@ if width < 300 or height < 300 or distinct < 24 or (nonzero < 0.01 and distinct 
     sys.exit(f"{path}: looks blank ({width}x{height}, {distinct} distinct samples, {nonzero:.3f} non-zero)")
 print(f"{path}: {width}x{height}, {len(data) // 1024} KB, {distinct} distinct samples")
 PY
+}
+
+# Prints what is on the screen to the log: all texts, and the picture at a third of its size as base64.
+show_screen() {
+  adb shell rm -f /sdcard/window.xml
+  adb shell uiautomator dump /sdcard/window.xml > /dev/null 2>&1 || true
+  adb shell "cat /sdcard/window.xml 2> /dev/null" | grep -oE ' (text|content-desc)="[^"]+"' | tr '\n' ' ' || true
+  echo
+  echo "SCREEN $1 $(adb exec-out screencap | python3 -c '
+import base64, struct, sys, zlib
+data = sys.stdin.buffer.read()
+width, height = struct.unpack("<II", data[:8])
+start = len(data) - width * height * 4
+rows = bytearray()
+for y in range(0, height - 2, 3):
+    row = data[start + y * width * 4:start + (y + 1) * width * 4]
+    line = bytearray(len(range(0, width, 3)) * 3)
+    for channel in range(3):
+        line[channel::3] = row[channel::12]
+    rows += b"\0" + line
+def chunk(kind, body):
+    return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+size = struct.pack(">IIBBBBB", len(range(0, width, 3)), len(range(0, height - 2, 3)), 8, 2, 0, 0, 0)
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", size) + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b"")
+print(base64.b64encode(png).decode())')"
 }
 
 capture() {

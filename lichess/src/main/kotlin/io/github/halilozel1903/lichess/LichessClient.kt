@@ -241,6 +241,8 @@ public class LichessClient(configure: LichessConfig.() -> Unit = {}) : AutoClose
         val url = "${config.baseUrl}/$path"
         val request = http.prepareGet {
             build(path, query, "application/x-ndjson")
+            // Some engines ask for a compressed answer by themselves, and then lines wait until a block is full.
+            header(HttpHeaders.AcceptEncoding, "identity")
             timeout {
                 requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
                 socketTimeoutMillis = 60_000
