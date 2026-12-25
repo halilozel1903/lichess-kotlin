@@ -96,7 +96,7 @@ private fun ChannelRow(channel: TvChannel, game: TvGame?, selected: Boolean, onC
         Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
     ) {
-        Row(Modifier.fillMaxWidth().padding(12.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(12.dp, 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text(channel.title, Modifier.weight(0.8f), fontWeight = FontWeight.SemiBold, maxLines = 1)
             if (game != null) {
                 UserName(game.user, Modifier.weight(1f))
